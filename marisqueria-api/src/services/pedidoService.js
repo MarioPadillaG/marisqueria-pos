@@ -72,7 +72,6 @@ export const pedidoService = {
         };
       });
 
-      // Si es mesero, queda a su nombre; si es admin, toma el mesero asignado a la mesa o el indicado
       const meseroFinalId =
         usuarioActual.rol === "MESERO"
           ? usuarioActual.id
@@ -101,16 +100,44 @@ export const pedidoService = {
     });
   },
 
-  async actualizarEstado(id, estado, metodoPago) {
+  async actualizarEstado(id, { estado, metodoPago, propina = 0, montoRecibido }) {
     if (estado === "PAGADO" && !metodoPago) {
       throw new AppError("Debes seleccionar una forma de pago para cobrar el pedido.", 400);
     }
 
     return prisma.$transaction(async (tx) => {
+      const actual = await tx.pedido.findUnique({ where: { id } });
+      if (!actual) throw new AppError("Pedido no encontrado.", 404);
+
       const data = { estado };
+
       if (estado === "PAGADO") {
+        const propinaNum = Math.max(0, Number(Number(propina || 0).toFixed(2)));
+        const totalConPropina = Number((Number(actual.total) + propinaNum).toFixed(2));
+
         data.metodoPago = metodoPago;
+        data.propina = propinaNum;
         data.pagadoAt = new Date();
+
+        if (metodoPago === "EFECTIVO") {
+          const recibidoNum =
+            montoRecibido !== undefined && montoRecibido !== null
+              ? Number(Number(montoRecibido).toFixed(2))
+              : totalConPropina;
+
+          if (recibidoNum + 0.005 < totalConPropina) {
+            throw new AppError(
+              "El monto recibido en efectivo no puede ser menor al total a cobrar.",
+              400
+            );
+          }
+
+          data.montoRecibido = recibidoNum;
+          data.cambio = Math.max(0, Number((recibidoNum - totalConPropina).toFixed(2)));
+        } else {
+          data.montoRecibido = null;
+          data.cambio = null;
+        }
       }
 
       const pedido = await tx.pedido.update({
@@ -134,6 +161,9 @@ export const pedidoService = {
     const pedido = await this.obtenerPorId(id);
     const fechaBase = pedido.pagadoAt || pedido.createdAt;
     const fechaObj = new Date(fechaBase);
+    const subtotal = Number(pedido.total);
+    const propina = Number(pedido.propina || 0);
+    const total = Number((subtotal + propina).toFixed(2));
 
     return {
       folio: `MAR-${String(pedido.id).padStart(5, "0")}`,
@@ -151,7 +181,11 @@ export const pedidoService = {
         precioUnitario: Number(d.precioUnitario),
         subtotal: Number(d.subtotal)
       })),
-      total: Number(pedido.total)
+      subtotal,
+      propina,
+      total,
+      montoRecibido: pedido.montoRecibido !== null ? Number(pedido.montoRecibido) : null,
+      cambio: pedido.cambio !== null ? Number(pedido.cambio) : null
     };
   },
 

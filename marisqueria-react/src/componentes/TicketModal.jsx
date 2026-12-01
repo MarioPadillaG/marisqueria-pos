@@ -13,6 +13,13 @@ function TicketModal({ ticket, onCerrar, onClose }) {
   if (!ticket) return null;
 
   const cerrar = onCerrar || onClose;
+  const propina = Number(ticket.propina || 0);
+  const subtotal = ticket.subtotal !== undefined ? Number(ticket.subtotal) : Number(ticket.total || 0);
+  const total = Number(ticket.total || 0);
+  const mostrarEfectivo =
+    ticket.metodoPago === 'EFECTIVO' &&
+    ticket.montoRecibido !== null &&
+    ticket.montoRecibido !== undefined;
 
   const imprimirTicket = () => {
     const filas = ticket.items
@@ -24,6 +31,24 @@ function TicketModal({ ticket, onCerrar, onClose }) {
         </tr>`
       )
       .join('');
+
+    const bloquePropina =
+      propina > 0
+        ? `
+          <div class="meta">
+            <p><span>Consumo:</span><span>${escHtml(money(subtotal))}</span></p>
+            <p><span>Propina:</span><span>${escHtml(money(propina))}</span></p>
+          </div>`
+        : '';
+
+    const bloqueEfectivo = mostrarEfectivo
+      ? `
+        <hr />
+        <div class="meta">
+          <p><span>Pagó con:</span><strong>${escHtml(money(ticket.montoRecibido))}</strong></p>
+          <p><span>Cambio:</span><strong>${escHtml(money(ticket.cambio || 0))}</strong></p>
+        </div>`
+      : '';
 
     const html = `<!doctype html>
 <html lang="es">
@@ -77,10 +102,12 @@ function TicketModal({ ticket, onCerrar, onClose }) {
     <tbody>${filas}</tbody>
   </table>
   <hr />
+  ${bloquePropina}
   <div class="total">
     <span>TOTAL</span>
-    <span>${escHtml(money(ticket.total))}</span>
+    <span>${escHtml(money(total))}</span>
   </div>
+  ${bloqueEfectivo}
   <p class="center" style="margin-top:12px;">¡Gracias por su preferencia!</p>
 </body>
 </html>`;
@@ -161,10 +188,39 @@ function TicketModal({ ticket, onCerrar, onClose }) {
 
           <hr className="ticket-sep" />
 
+          {propina > 0 && (
+            <div className="ticket-meta">
+              <p>
+                <span>Consumo:</span>
+                <span>{money(subtotal)}</span>
+              </p>
+              <p>
+                <span>Propina:</span>
+                <span>{money(propina)}</span>
+              </p>
+            </div>
+          )}
+
           <div className="ticket-total">
             <span>TOTAL</span>
-            <span>{money(ticket.total)}</span>
+            <span>{money(total)}</span>
           </div>
+
+          {mostrarEfectivo && (
+            <>
+              <hr className="ticket-sep" />
+              <div className="ticket-meta">
+                <p>
+                  <span>Pagó con:</span>
+                  <strong>{money(ticket.montoRecibido)}</strong>
+                </p>
+                <p>
+                  <span>Cambio:</span>
+                  <strong>{money(ticket.cambio || 0)}</strong>
+                </p>
+              </div>
+            </>
+          )}
 
           <p className="ticket-center" style={{ marginTop: '0.8rem' }}>
             ¡Gracias por su preferencia!

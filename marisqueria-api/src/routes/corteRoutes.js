@@ -8,7 +8,9 @@ const router = Router();
 
 const guardarCorteSchema = z.object({
   fechaDia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  observaciones: z.string().max(255).optional()
+  observaciones: z.string().max(255).optional(),
+  efectivoContado: z.number().min(0).nullable().optional(),
+  confirmarDuplicado: z.boolean().optional()
 });
 
 router.use(requireAuth, requireAdmin);

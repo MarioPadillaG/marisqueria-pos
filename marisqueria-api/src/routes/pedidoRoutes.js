@@ -23,7 +23,9 @@ const crearPedidoSchema = z.object({
 
 const estadoPedidoSchema = z.object({
   estado: z.enum(["PENDIENTE", "EN_PREPARACION", "SERVIDO", "PAGADO", "CANCELADO"]),
-  metodoPago: z.enum(["EFECTIVO", "TARJETA", "TRANSFERENCIA"]).optional()
+  metodoPago: z.enum(["EFECTIVO", "TARJETA", "TRANSFERENCIA"]).optional(),
+  propina: z.number().min(0).optional(),
+  montoRecibido: z.number().min(0).optional()
 });
 
 router.use(requireAuth);

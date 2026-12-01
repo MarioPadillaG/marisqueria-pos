@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { api, ESTADOS, METODOS_PAGO, SIGUIENTE, money } from '../lib/api';
+import { api, ESTADOS, SIGUIENTE, money } from '../lib/api';
+import CobrarModal from '../componentes/CobrarModal';
 import TicketModal from '../componentes/TicketModal';
 
 function Pedidos({ usuario, showToast }) {
   const [pedidos, setPedidos] = useState([]);
   const [filtroEstado, setFiltroEstado] = useState('');
   const [pedidoACobrar, setPedidoACobrar] = useState(null);
-  const [metodoPago, setMetodoPago] = useState('EFECTIVO');
+  const [cobrando, setCobrando] = useState(false);
   const [ticketActivo, setTicketActivo] = useState(null);
 
   const esAdmin = usuario?.rol === 'ADMIN';
@@ -41,7 +42,6 @@ function Pedidos({ usuario, showToast }) {
 
   const cambiarEstado = async (pedido, nuevoEstado) => {
     if (nuevoEstado === 'PAGADO') {
-      setMetodoPago('EFECTIVO');
       setPedidoACobrar(pedido);
       return;
     }
@@ -55,21 +55,23 @@ function Pedidos({ usuario, showToast }) {
     }
   };
 
-  const confirmarCobro = async (e) => {
-    e.preventDefault();
-    if (!pedidoACobrar) return;
+  const confirmarCobro = async (pedidoId, datosPago) => {
+    setCobrando(true);
     try {
-      await api(`/pedidos/${pedidoACobrar.id}/estado`, 'PATCH', {
-        estado: 'PAGADO',
-        metodoPago,
-      });
-      const idCobrado = pedidoACobrar.id;
+      const payload =
+        typeof datosPago === 'string'
+          ? { estado: 'PAGADO', metodoPago: datosPago }
+          : { estado: 'PAGADO', ...datosPago };
+
+      await api(`/pedidos/${pedidoId}/estado`, 'PATCH', payload);
       setPedidoACobrar(null);
-      showToast('Venta cobrada correctamente');
+      showToast(`Venta cobrada (${payload.metodoPago})`);
       await cargarPedidos();
-      await abrirTicket(idCobrado);
+      await abrirTicket(pedidoId);
     } catch (err) {
       showToast(err.message, true);
+    } finally {
+      setCobrando(false);
     }
   };
 
@@ -105,120 +107,96 @@ function Pedidos({ usuario, showToast }) {
         {pedidos.length === 0 ? (
           <p className="empty">No hay pedidos.</p>
         ) : (
-          pedidos.map((p) => (
-            <article className={`card ped ${p.estado}`} key={p.id}>
-              <span className={`tag ${p.estado}`}>{ESTADOS[p.estado]}</span>
-              <b>#{p.id}</b> · {p.mesa ? `Mesa ${p.mesa.numero}` : 'Para llevar'} ·{' '}
-              {p.clienteNombre || 'Sin nombre'}
+          pedidos.map((p) => {
+            const propina = Number(p.propina || 0);
+            const totalPagado = Number(p.total) + propina;
 
-              <p>
-                Mesero: <b>{p.mesero?.nombre || p.mesa?.mesero?.nombre || 'Sin asignar'}</b>
-                {p.metodoPago ? ` · Pago: ${p.metodoPago}` : ''}
-              </p>
+            return (
+              <article className={`card ped ${p.estado}`} key={p.id}>
+                <span className={`tag ${p.estado}`}>{ESTADOS[p.estado]}</span>
+                <b>#{p.id}</b> · {p.mesa ? `Mesa ${p.mesa.numero}` : 'Para llevar'} ·{' '}
+                {p.clienteNombre || 'Sin nombre'}
+                <p>
+                  Mesero: <b>{p.mesero?.nombre || p.mesa?.mesero?.nombre || 'General'}</b>
+                  {p.metodoPago ? ` · Pago: ${p.metodoPago}` : ''}
+                </p>
 
-              <ul>
-                {p.detalles.map((d) => (
-                  <li key={d.id}>
-                    {d.cantidad}× {d.platillo.nombre}
-                  </li>
-                ))}
-              </ul>
+                <ul>
+                  {p.detalles.map((d) => (
+                    <li key={d.id}>
+                      {d.cantidad}× {d.platillo.nombre}
+                    </li>
+                  ))}
+                </ul>
 
-              {p.notas && <p>📝 {p.notas}</p>}
+                {p.notas && <p>📝 {p.notas}</p>}
+                {propina > 0 && <p>Propina incluida: {money(propina)}</p>}
 
-              <footer>
-                <b>{money(p.total)}</b>
-                <small>
-                  {new Date(p.createdAt).toLocaleString('es-MX', {
-                    dateStyle: 'short',
-                    timeStyle: 'short',
-                  })}
-                </small>
+                <footer>
+                  <b>{money(totalPagado)}</b>
+                  <small>
+                    {new Date(p.createdAt).toLocaleString('es-MX', {
+                      dateStyle: 'short',
+                      timeStyle: 'short',
+                    })}
+                  </small>
 
-                {SIGUIENTE[p.estado] && (
-                  <>
-                    <button
-                      type="button"
-                      className="btn sm"
-                      onClick={() => cambiarEstado(p, SIGUIENTE[p.estado])}
-                    >
-                      {SIGUIENTE[p.estado] === 'PAGADO'
-                        ? 'Cobrar y ticket'
-                        : `→ ${ESTADOS[SIGUIENTE[p.estado]]}`}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn sm del"
-                      onClick={() => cambiarEstado(p, 'CANCELADO')}
-                    >
-                      Cancelar
-                    </button>
-                  </>
-                )}
-
-                {p.estado === 'PAGADO' && (
-                  <button
-                    type="button"
-                    className="btn sm sec"
-                    onClick={() => abrirTicket(p.id)}
-                  >
-                    Ver ticket
-                  </button>
-                )}
-
-                {!SIGUIENTE[p.estado] && esAdmin && (
-                  <button
-                    type="button"
-                    className="btn sm del"
-                    onClick={() => eliminarPedido(p.id)}
-                  >
-                    Eliminar
-                  </button>
-                )}
-              </footer>
-            </article>
-          ))
+                  {SIGUIENTE[p.estado] ? (
+                    <>
+                      <button
+                        type="button"
+                        className="btn sm"
+                        onClick={() => cambiarEstado(p, SIGUIENTE[p.estado])}
+                      >
+                        {SIGUIENTE[p.estado] === 'PAGADO'
+                          ? 'Cobrar'
+                          : `→ ${ESTADOS[SIGUIENTE[p.estado]]}`}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn sm del"
+                        onClick={() => cambiarEstado(p, 'CANCELADO')}
+                      >
+                        Cancelar
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {p.estado === 'PAGADO' && (
+                        <button
+                          type="button"
+                          className="btn sm sec"
+                          onClick={() => abrirTicket(p.id)}
+                        >
+                          Ver ticket
+                        </button>
+                      )}
+                      {esAdmin && (
+                        <button
+                          type="button"
+                          className="btn sm del"
+                          onClick={() => eliminarPedido(p.id)}
+                        >
+                          Eliminar
+                        </button>
+                      )}
+                    </>
+                  )}
+                </footer>
+              </article>
+            );
+          })
         )}
       </div>
 
-      {pedidoACobrar && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Cobrar pedido">
-          <div className="modal-box">
-            <h2>Cobrar pedido #{pedidoACobrar.id}</h2>
-            <p>
-              {pedidoACobrar.mesa ? `Mesa ${pedidoACobrar.mesa.numero}` : 'Para llevar'} · Total:{' '}
-              <b>{money(pedidoACobrar.total)}</b>
-            </p>
-            <form onSubmit={confirmarCobro}>
-              <label>
-                Forma de pago
-                <select value={metodoPago} onChange={(e) => setMetodoPago(e.target.value)}>
-                  {METODOS_PAGO.map((m) => (
-                    <option key={m.value} value={m.value}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+      <CobrarModal
+        pedido={pedidoACobrar}
+        cargando={cobrando}
+        onConfirmar={confirmarCobro}
+        onCerrar={() => setPedidoACobrar(null)}
+      />
 
-              <div className="actions" style={{ justifyContent: 'flex-end', marginTop: '0.8rem' }}>
-                <button type="submit" className="btn sm">
-                  Confirmar cobro y emitir ticket
-                </button>
-                <button
-                  type="button"
-                  className="btn sm sec"
-                  onClick={() => setPedidoACobrar(null)}
-                >
-                  Cancelar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      <TicketModal ticket={ticketActivo} onClose={() => setTicketActivo(null)} />
+      <TicketModal ticket={ticketActivo} onCerrar={() => setTicketActivo(null)} />
     </section>
   );
 }

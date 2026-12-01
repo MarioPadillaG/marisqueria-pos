@@ -30,11 +30,7 @@ export const pedidoController = {
 
   async actualizarEstado(req, res, next) {
     try {
-      const data = await pedidoService.actualizarEstado(
-        req.params.id,
-        req.body.estado,
-        req.body.metodoPago
-      );
+      const data = await pedidoService.actualizarEstado(req.params.id, req.body);
       res.json({ ok: true, data });
     } catch (error) {
       next(error);

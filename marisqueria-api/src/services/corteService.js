@@ -53,36 +53,47 @@ export const corteService = {
     ]);
 
     let totalVentas = 0;
+    let totalPropinas = 0;
     let totalEfectivo = 0;
     let totalTarjeta = 0;
     let totalTransferencia = 0;
     const porMeseroMap = new Map();
 
     for (const p of pedidosPagados) {
-      const monto = Number(p.total);
-      totalVentas += monto;
+      const consumo = Number(p.total);
+      const propina = Number(p.propina || 0);
+      const cobrado = Number((consumo + propina).toFixed(2));
 
-      if (p.metodoPago === "EFECTIVO") totalEfectivo += monto;
-      else if (p.metodoPago === "TARJETA") totalTarjeta += monto;
-      else if (p.metodoPago === "TRANSFERENCIA") totalTransferencia += monto;
+      totalVentas += consumo;
+      totalPropinas += propina;
+
+      if (p.metodoPago === "EFECTIVO") totalEfectivo += cobrado;
+      else if (p.metodoPago === "TARJETA") totalTarjeta += cobrado;
+      else if (p.metodoPago === "TRANSFERENCIA") totalTransferencia += cobrado;
 
       const meseroNombre = p.mesero?.nombre || "Sin asignar";
       const actual = porMeseroMap.get(meseroNombre) || {
         mesero: meseroNombre,
         pedidos: 0,
-        total: 0
+        total: 0,
+        propinas: 0
       };
       actual.pedidos += 1;
-      actual.total += monto;
+      actual.total += consumo;
+      actual.propinas += propina;
       porMeseroMap.set(meseroNombre, actual);
     }
 
+    const totalCobrado = Number((totalVentas + totalPropinas).toFixed(2));
+
     return {
       fechaDia,
-      totalVentas,
-      totalEfectivo,
-      totalTarjeta,
-      totalTransferencia,
+      totalVentas: Number(totalVentas.toFixed(2)),
+      totalPropinas: Number(totalPropinas.toFixed(2)),
+      totalCobrado,
+      totalEfectivo: Number(totalEfectivo.toFixed(2)),
+      totalTarjeta: Number(totalTarjeta.toFixed(2)),
+      totalTransferencia: Number(totalTransferencia.toFixed(2)),
       totalPedidos: pedidosPagados.length,
       totalCancelados: cancelados,
       porMesero: Array.from(porMeseroMap.values()),
@@ -91,16 +102,39 @@ export const corteService = {
     };
   },
 
-  async guardarCorte({ fechaDia, observaciones }, usuarioId) {
+  async guardarCorte(
+    { fechaDia, observaciones, efectivoContado, confirmarDuplicado },
+    usuarioId
+  ) {
     const resumen = await this.resumenPorDia(fechaDia);
+
+    if (resumen.cortesGuardados.length > 0 && !confirmarDuplicado) {
+      throw new AppError(
+        `Ya existe un corte guardado para el día ${resumen.fechaDia}. Confirma si deseas registrar otro.`,
+        409
+      );
+    }
+
+    const contadoNum =
+      efectivoContado !== undefined && efectivoContado !== null
+        ? Number(Number(efectivoContado).toFixed(2))
+        : null;
+
+    const diferenciaNum =
+      contadoNum !== null
+        ? Number((contadoNum - resumen.totalEfectivo).toFixed(2))
+        : null;
 
     return prisma.corteCaja.create({
       data: {
         fechaDia: resumen.fechaDia,
         totalVentas: resumen.totalVentas,
+        totalPropinas: resumen.totalPropinas,
         totalEfectivo: resumen.totalEfectivo,
         totalTarjeta: resumen.totalTarjeta,
         totalTransferencia: resumen.totalTransferencia,
+        efectivoContado: contadoNum,
+        diferencia: diferenciaNum,
         totalPedidos: resumen.totalPedidos,
         observaciones: observaciones || null,
         usuarioId
