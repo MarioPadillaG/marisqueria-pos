@@ -1,0 +1,54 @@
+### Health check
+GET http://localhost:3000/api/health
+
+### Listar categorías
+GET http://localhost:3000/api/categorias
+
+### Crear categoría
+POST http://localhost:3000/api/categorias
+Content-Type: application/json
+
+{
+  "nombre": "Postres",
+  "descripcion": "Postres fríos de la casa"
+}
+
+### Listar platillos (con filtros opcionales)
+GET http://localhost:3000/api/platillos?page=1&limit=10
+
+### Crear platillo
+POST http://localhost:3000/api/platillos
+Content-Type: application/json
+
+{
+  "nombre": "Tostada de Pulpo",
+  "descripcion": "Pulpo cocido con cebolla morada, pepino y aguacate",
+  "precio": 95,
+  "picante": false,
+  "categoriaId": 2
+}
+
+### Listar mesas
+GET http://localhost:3000/api/mesas
+
+### Crear pedido (marca la mesa como OCUPADA automáticamente)
+POST http://localhost:3000/api/pedidos
+Content-Type: application/json
+
+{
+  "mesaId": 1,
+  "clienteNombre": "Mario",
+  "notas": "Aguachile bien picoso y sin cebolla en el cóctel",
+  "items": [
+    { "platilloId": 1, "cantidad": 2 },
+    { "platilloId": 6, "cantidad": 2 }
+  ]
+}
+
+### Cambiar estado del pedido a PAGADO (pasa la mesa a LIMPIEZA)
+PATCH http://localhost:3000/api/pedidos/1/estado
+Content-Type: application/json
+
+{
+  "estado": "PAGADO"
+}

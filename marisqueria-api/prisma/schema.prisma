@@ -1,0 +1,147 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Rol {
+  ADMIN
+  MESERO
+}
+
+enum MetodoPago {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA
+}
+
+enum EstadoMesa {
+  DISPONIBLE
+  OCUPADA
+  RESERVADA
+  LIMPIEZA
+}
+
+enum EstadoPedido {
+  PENDIENTE
+  EN_PREPARACION
+  SERVIDO
+  PAGADO
+  CANCELADO
+}
+
+model Usuario {
+  id        Int         @id @default(autoincrement())
+  nombre    String      @db.VarChar(100)
+  username  String      @unique @db.VarChar(50)
+  password  String      @db.VarChar(255)
+  rol       Rol         @default(MESERO)
+  activo    Boolean     @default(true)
+  mesas     Mesa[]
+  pedidos   Pedido[]
+  cortes    CorteCaja[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@map("usuarios")
+}
+
+model Categoria {
+  id          Int        @id @default(autoincrement())
+  nombre      String     @unique @db.VarChar(80)
+  descripcion String?    @db.VarChar(255)
+  activa      Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  platillos   Platillo[]
+
+  @@map("categorias")
+}
+
+model Platillo {
+  id          Int             @id @default(autoincrement())
+  nombre      String          @db.VarChar(120)
+  descripcion String?         @db.Text
+  precio      Decimal         @db.Decimal(10, 2)
+  imagenUrl   String?         @db.VarChar(500)
+  disponible  Boolean         @default(true)
+  picante     Boolean         @default(false)
+  categoriaId Int
+  categoria   Categoria       @relation(fields: [categoriaId], references: [id])
+  detalles    DetallePedido[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@map("platillos")
+}
+
+model Mesa {
+  id        Int        @id @default(autoincrement())
+  numero    Int        @unique
+  capacidad Int
+  estado    EstadoMesa @default(DISPONIBLE)
+  meseroId  Int?
+  mesero    Usuario?   @relation(fields: [meseroId], references: [id], onDelete: SetNull)
+  pedidos   Pedido[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("mesas")
+}
+
+model Pedido {
+  id            Int             @id @default(autoincrement())
+  clienteNombre String?         @db.VarChar(100)
+  estado        EstadoPedido    @default(PENDIENTE)
+  total         Decimal         @default(0.00) @db.Decimal(10, 2)
+  notas         String?         @db.VarChar(255)
+  metodoPago    MetodoPago?
+  pagadoAt      DateTime?
+  mesaId        Int?
+  mesa          Mesa?           @relation(fields: [mesaId], references: [id], onDelete: SetNull)
+  meseroId      Int?
+  mesero        Usuario?        @relation(fields: [meseroId], references: [id], onDelete: SetNull)
+  detalles      DetallePedido[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@map("pedidos")
+}
+
+model DetallePedido {
+  id             Int      @id @default(autoincrement())
+  cantidad       Int
+  precioUnitario Decimal  @db.Decimal(10, 2)
+  subtotal       Decimal  @db.Decimal(10, 2)
+  pedidoId       Int
+  platilloId     Int
+  pedido         Pedido   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  platillo       Platillo @relation(fields: [platilloId], references: [id])
+
+  @@map("detalle_pedidos")
+}
+
+model CorteCaja {
+  id                 Int      @id @default(autoincrement())
+  fechaDia           String   @db.VarChar(10)
+  totalVentas        Decimal  @db.Decimal(10, 2)
+  totalEfectivo      Decimal  @db.Decimal(10, 2)
+  totalTarjeta       Decimal  @db.Decimal(10, 2)
+  totalTransferencia Decimal  @db.Decimal(10, 2)
+  totalPedidos       Int
+  observaciones      String?  @db.VarChar(255)
+  usuarioId          Int
+  usuario            Usuario  @relation(fields: [usuarioId], references: [id])
+  createdAt          DateTime @default(now())
+
+  @@map("cortes_caja")
+}

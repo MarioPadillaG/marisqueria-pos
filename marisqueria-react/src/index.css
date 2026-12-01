@@ -1,0 +1,550 @@
+:root {
+  --bg: #f4f8fa;
+  --card: #fff;
+  --ink: #12303d;
+  --mute: #5d7480;
+  --main: #0b6e8a;
+  --acc: #e8553d;
+  --line: #d9e4ea;
+  --ok: #2e9e5b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, Segoe UI, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.2rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.8rem 1.2rem;
+  background: var(--main);
+  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.brand {
+  color: #fff;
+  text-decoration: none;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+nav a {
+  color: #fff;
+  text-decoration: none;
+  padding: 0.4rem 0.8rem;
+  border-radius: 2rem;
+  opacity: 0.88;
+}
+
+nav a.on,
+nav a:hover {
+  background: #ffffff30;
+  opacity: 1;
+}
+
+.user-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.role-pill {
+  background: #ffffff28;
+  padding: 0.2rem 0.55rem;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.btn-logout {
+  background: #ffffff20;
+  color: #fff;
+  border: 1px solid #ffffff55;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.8rem;
+  border-radius: 0.5rem;
+}
+
+.btn-logout:hover {
+  background: #ffffff35;
+}
+
+main {
+  max-width: 1150px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+h2 {
+  margin: 0.2rem 0 0.8rem;
+  font-size: 1.15rem;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 850px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bar,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.8rem;
+  align-items: center;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.8rem;
+}
+
+.card,
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  padding: 0.85rem;
+}
+
+.panel {
+  position: sticky;
+  top: 4.5rem;
+}
+
+.card img,
+.ph {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  background: #e3f0f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+}
+
+.card h3 {
+  margin: 0.5rem 0 0.1rem;
+  font-size: 1rem;
+}
+
+.card p {
+  margin: 0.2rem 0;
+  color: var(--mute);
+  font-size: 0.85rem;
+}
+
+.price {
+  font-weight: 700;
+  color: var(--main);
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: #fff;
+  color: var(--ink);
+}
+
+label {
+  display: block;
+  margin: 0.5rem 0;
+  font-size: 0.85rem;
+  color: var(--mute);
+}
+
+label input:not([type="checkbox"]),
+label select,
+label textarea {
+  width: 100%;
+  margin-top: 0.15rem;
+}
+
+.check-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+
+.field-err {
+  display: block;
+  color: var(--acc);
+  font-size: 0.78rem;
+  margin-top: 0.2rem;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn {
+  background: var(--main);
+  color: #fff;
+  border-color: var(--main);
+  width: 100%;
+  margin-top: 0.4rem;
+}
+
+.btn.sm {
+  width: auto;
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.btn.sec {
+  background: #fff;
+  color: var(--main);
+  border-color: var(--main);
+}
+
+.btn.del {
+  background: #fff;
+  color: var(--acc);
+  border-color: var(--acc);
+}
+
+.actions {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.qty button {
+  padding: 0.1rem 0.5rem;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.6rem 0;
+  font-size: 1.1rem;
+}
+
+.empty {
+  color: var(--mute);
+  text-align: center;
+  padding: 1rem;
+}
+
+.tag {
+  font-size: 0.75rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 1rem;
+  background: #e3f0f5;
+  color: var(--main);
+  float: right;
+}
+
+.PENDIENTE,
+.RESERVADA {
+  --c: #e0a800;
+}
+
+.EN_PREPARACION,
+.OCUPADA {
+  --c: #e8553d;
+}
+
+.SERVIDO,
+.DISPONIBLE,
+.PAGADO {
+  --c: var(--ok);
+}
+
+.CANCELADO,
+.LIMPIEZA {
+  --c: #7a8a93;
+}
+
+.tag.PENDIENTE,
+.tag.EN_PREPARACION,
+.tag.SERVIDO,
+.tag.PAGADO,
+.tag.CANCELADO {
+  background: var(--c);
+  color: #fff;
+}
+
+.ped,
+.mesa {
+  border-left: 5px solid var(--c);
+}
+
+.ped ul {
+  margin: 0.5rem 0;
+  padding-left: 1.2rem;
+}
+
+.ped footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+
+.ped footer small {
+  color: var(--mute);
+  margin-right: auto;
+}
+
+.mesa b {
+  font-size: 1.15rem;
+}
+
+.mesa-asignada {
+  border-top: 2px solid var(--main);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--card);
+  font-size: 0.9rem;
+  border-radius: 0.7rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  margin-bottom: 1.2rem;
+}
+
+th,
+td {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1rem;
+  align-items: start;
+  margin-bottom: 1.5rem;
+}
+
+/* Login */
+.login-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 390px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  padding: 1.6rem;
+  box-shadow: 0 10px 25px rgba(18, 48, 61, 0.08);
+}
+
+.login-card h1 {
+  margin: 0 0 0.2rem;
+  color: var(--main);
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+.login-sub {
+  text-align: center;
+  color: var(--mute);
+  font-size: 0.9rem;
+  margin: 0 0 1.2rem;
+}
+
+.login-hints {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.8rem;
+  color: var(--mute);
+}
+
+/* KPI Corte de caja */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 1.2rem;
+}
+
+.kpi {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  padding: 0.9rem;
+}
+
+.kpi span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--mute);
+}
+
+.kpi strong {
+  font-size: 1.35rem;
+  color: var(--main);
+}
+
+/* Modales (Cobro y Ticket) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(18, 48, 61, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 30;
+}
+
+.modal-box {
+  background: #fff;
+  border-radius: 0.8rem;
+  padding: 1.2rem;
+  width: 100%;
+  max-width: 400px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.ticket-paper {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.88rem;
+  color: #111;
+}
+
+.ticket-paper h3 {
+  text-align: center;
+  margin: 0 0 0.2rem;
+  font-size: 1.1rem;
+}
+
+.ticket-center {
+  text-align: center;
+  color: #444;
+  margin: 0.15rem 0;
+}
+
+.ticket-sep {
+  border: 0;
+  border-top: 1px dashed #999;
+  margin: 0.6rem 0;
+}
+
+.ticket-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0.2rem 0;
+}
+
+.ticket-total {
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+#toast {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  padding: 0.6rem 1rem;
+  border-radius: 0.6rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: 0.2s;
+  max-width: 90vw;
+  z-index: 40;
+}
+
+#toast.show {
+  opacity: 1;
+}
+
+#toast.err {
+  background: var(--acc);
+}
+
+/* Impresión limpia solo del ticket */
+@media print {
+  header,
+  main,
+  #toast,
+  .no-print {
+    display: none !important;
+  }
+
+  .modal-backdrop {
+    position: static;
+    background: #fff;
+    padding: 0;
+  }
+
+  .modal-box {
+    box-shadow: none;
+    border: none;
+    max-width: 80mm;
+    padding: 0;
+  }
+}
