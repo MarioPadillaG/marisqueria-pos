@@ -10,6 +10,8 @@ datasource db {
 enum Rol {
   ADMIN
   MESERO
+  COCINA
+  CLIENTE
 }
 
 enum MetodoPago {
@@ -26,27 +28,115 @@ enum EstadoMesa {
 }
 
 enum EstadoPedido {
-  PENDIENTE
+  PENDIENTE_ACEPTACION
+  ACEPTADO
   EN_PREPARACION
-  SERVIDO
-  PAGADO
+  LISTO_RECOGER
+  EN_CAMINO
+  ENTREGADO
   CANCELADO
 }
 
+enum ModalidadPedido {
+  EN_LOCAL
+  RECOGER
+  DOMICILIO
+}
+
+enum EstadoReservacion {
+  PENDIENTE
+  CONFIRMADA
+  RECHAZADA
+  CANCELADA
+  COMPLETADA
+}
+
+enum EstadoPago {
+  PENDIENTE
+  APROBADO
+  RECHAZADO
+  REEMBOLSADO
+  PARCIALMENTE_REEMBOLSADO
+}
+
+enum EstadoEvento {
+  PROXIMO
+  ACTIVO
+  FINALIZADO
+}
+
 model Usuario {
-  id        Int         @id @default(autoincrement())
-  nombre    String      @db.VarChar(100)
-  username  String      @unique @db.VarChar(50)
-  password  String      @db.VarChar(255)
-  rol       Rol         @default(MESERO)
-  activo    Boolean     @default(true)
-  mesas     Mesa[]
-  pedidos   Pedido[]
-  cortes    CorteCaja[]
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  id              Int                  @id @default(autoincrement())
+  nombre          String               @db.VarChar(100)
+  username        String               @unique @db.VarChar(50)
+  email           String               @unique @db.VarChar(150)
+  password        String               @db.VarChar(255)
+  rol             Rol                  @default(CLIENTE)
+  activo          Boolean              @default(true)
+  telefono        String?              @db.VarChar(20)
+  emailVerificado Boolean              @default(false)
+  totpSecret      String?              @db.VarChar(600) // AES-256-GCM
+  totpEnabled     Boolean              @default(false)
+  totpBackupCodes String?              @db.Text // JSON de hashes SHA-256
+  mesas           Mesa[]
+  pedidos         Pedido[]
+  cortes          CorteCaja[]
+  direcciones     Direccion[]
+  reservaciones   Reservacion[]
+  notificaciones  Notificacion[]
+  refreshTokens   RefreshToken[]
+  resetTokens     PasswordResetToken[]
+  auditorias      Auditoria[]
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
 
   @@map("usuarios")
+}
+
+model RefreshToken {
+  id         Int       @id @default(autoincrement())
+  usuarioId  Int
+  usuario    Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique @db.VarChar(64)
+  expiraEn   DateTime
+  revocadoEn DateTime?
+  ip         String?   @db.VarChar(45)
+  userAgent  String?   @db.VarChar(255)
+  createdAt  DateTime  @default(now())
+
+  @@index([usuarioId])
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        Int       @id @default(autoincrement())
+  usuarioId Int
+  usuario   Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @db.VarChar(64)
+  expiraEn  DateTime
+  usadoEn   DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("password_reset_tokens")
+}
+
+model Auditoria {
+  id         Int      @id @default(autoincrement())
+  usuarioId  Int?
+  accion     String   @db.VarChar(120)
+  entidad    String   @db.VarChar(60)
+  entidadId  Int?
+  detalles   Json?
+  ip         String?  @db.VarChar(45)
+  userAgent  String?  @db.VarChar(255)
+  hashCadena String   @db.VarChar(64) // SHA-256 del registro + hash anterior (cadena)
+  firma      String   @db.VarChar(200) // firma Ed25519 del hashCadena
+  createdAt  DateTime @default(now())
+  usuario    Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@index([entidad, entidadId])
+  @@index([createdAt])
+  @@map("auditorias")
 }
 
 model Categoria {
@@ -79,52 +169,192 @@ model Platillo {
 }
 
 model Mesa {
-  id        Int        @id @default(autoincrement())
-  numero    Int        @unique
-  capacidad Int
-  estado    EstadoMesa @default(DISPONIBLE)
-  meseroId  Int?
-  mesero    Usuario?   @relation(fields: [meseroId], references: [id], onDelete: SetNull)
-  pedidos   Pedido[]
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  id            Int           @id @default(autoincrement())
+  numero        Int           @unique
+  capacidad     Int
+  tipo          String        @default("MESA") @db.VarChar(20) // MESA | BARRA
+  ubicacion     String?       @db.VarChar(20) // INTERIOR | EXTERIOR
+  estado        EstadoMesa    @default(DISPONIBLE)
+  activa        Boolean       @default(true)
+  meseroId      Int?
+  mesero        Usuario?      @relation(fields: [meseroId], references: [id], onDelete: SetNull)
+  pedidos       Pedido[]
+  reservaciones Reservacion[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   @@map("mesas")
 }
 
-model Pedido {
-  id            Int             @id @default(autoincrement())
-  clienteNombre String?         @db.VarChar(100)
-  estado        EstadoPedido    @default(PENDIENTE)
-  total         Decimal         @default(0.00) @db.Decimal(10, 2)
-  propina       Decimal         @default(0.00) @db.Decimal(10, 2)
-  montoRecibido Decimal?        @db.Decimal(10, 2)
-  cambio        Decimal?        @db.Decimal(10, 2)
-  notas         String?         @db.VarChar(255)
-  metodoPago    MetodoPago?
-  pagadoAt      DateTime?
-  mesaId        Int?
-  mesa          Mesa?           @relation(fields: [mesaId], references: [id], onDelete: SetNull)
-  meseroId      Int?
-  mesero        Usuario?        @relation(fields: [meseroId], references: [id], onDelete: SetNull)
-  detalles      DetallePedido[]
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
+model Reservacion {
+  id            Int               @id @default(autoincrement())
+  folio         String            @unique @db.VarChar(20)
+  usuarioId     Int
+  usuario       Usuario           @relation(fields: [usuarioId], references: [id])
+  mesaId        Int
+  mesa          Mesa              @relation(fields: [mesaId], references: [id])
+  fecha         DateTime          @db.Date
+  horaInicio    DateTime
+  horaFin       DateTime
+  numPersonas   Int
+  estado        EstadoReservacion @default(PENDIENTE)
+  motivoRechazo String?           @db.VarChar(255)
+  notas         String?           @db.VarChar(255)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
 
+  @@index([mesaId, fecha])
+  @@index([usuarioId])
+  @@map("reservaciones")
+}
+
+model Pedido {
+  id            Int               @id @default(autoincrement())
+  folio         String            @unique @db.VarChar(20)
+  clienteNombre String?           @db.VarChar(100)
+  estado        EstadoPedido      @default(PENDIENTE_ACEPTACION)
+  modalidad     ModalidadPedido   @default(EN_LOCAL)
+  total         Decimal           @default(0.00) @db.Decimal(10, 2)
+  propina       Decimal           @default(0.00) @db.Decimal(10, 2)
+  montoRecibido Decimal?          @db.Decimal(10, 2)
+  cambio        Decimal?          @db.Decimal(10, 2)
+  notas         String?           @db.VarChar(255)
+  repartidorRef String?           @db.VarChar(120) // referencia opcional, sin cuenta
+  mesaId        Int?
+  mesa          Mesa?             @relation(fields: [mesaId], references: [id], onDelete: SetNull)
+  meseroId      Int?
+  mesero        Usuario?          @relation(fields: [meseroId], references: [id], onDelete: SetNull)
+  usuarioId     Int?
+  direccionId   Int?
+  detalles      DetallePedido[]
+  pagos         Pago[]
+  historial     HistorialPedido[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([usuarioId])
+  @@index([estado])
   @@map("pedidos")
 }
 
 model DetallePedido {
-  id             Int      @id @default(autoincrement())
-  cantidad       Int
-  precioUnitario Decimal  @db.Decimal(10, 2)
-  subtotal       Decimal  @db.Decimal(10, 2)
-  pedidoId       Int
-  platilloId     Int
-  pedido         Pedido   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
-  platillo       Platillo @relation(fields: [platilloId], references: [id])
+  id                  Int      @id @default(autoincrement())
+  cantidad            Int
+  precioUnitario      Decimal  @db.Decimal(10, 2)
+  subtotal            Decimal  @db.Decimal(10, 2)
+  comentario          String?  @db.VarChar(255) // "sin cebolla", "salsa aparte"...
+  nombreSnapshot      String   @db.VarChar(120) // histórico aunque cambie el menú
+  descripcionSnapshot String?  @db.Text
+  pedidoId            Int
+  pedido              Pedido   @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  platilloId          Int
+  platillo            Platillo @relation(fields: [platilloId], references: [id])
 
   @@map("detalle_pedidos")
+}
+
+model HistorialPedido {
+  id        Int          @id @default(autoincrement())
+  pedidoId  Int
+  pedido    Pedido       @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+  estado    EstadoPedido
+  nota      String?      @db.VarChar(255)
+  usuarioId Int?
+  createdAt DateTime     @default(now())
+
+  @@index([pedidoId])
+  @@map("historial_pedidos")
+}
+
+model Direccion {
+  id                   Int      @id @default(autoincrement())
+  usuarioId            Int
+  usuario              Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  etiqueta             String   @db.VarChar(40) // Casa, Trabajo...
+  calleCifrada         String   @db.VarChar(400)
+  numeroCifrado        String   @db.VarChar(200)
+  coloniaCifrada       String   @db.VarChar(300)
+  ciudad               String   @db.VarChar(80)
+  codigoPostal         String   @db.VarChar(10)
+  referenciasCifradas  String?  @db.VarChar(500)
+  indicacionesCifradas String?  @db.Text
+  createdAt            DateTime @default(now())
+
+  @@index([usuarioId])
+  @@map("direcciones")
+}
+
+model Pago {
+  id           Int         @id @default(autoincrement())
+  pedidoId     Int
+  pedido       Pedido      @relation(fields: [pedidoId], references: [id])
+  metodo       MetodoPago
+  monto        Decimal     @db.Decimal(10, 2)
+  estado       EstadoPago  @default(PENDIENTE)
+  proveedor    String?     @db.VarChar(40) // mercadopago | manual
+  proveedorRef String?     @db.VarChar(120)
+  rawResponse  Json?
+  creadoPorId  Int?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  reembolsos   Reembolso[]
+
+  @@index([pedidoId])
+  @@map("pagos")
+}
+
+model Reembolso {
+  id             Int      @id @default(autoincrement())
+  pagoId         Int
+  pago           Pago     @relation(fields: [pagoId], references: [id])
+  monto          Decimal  @db.Decimal(10, 2)
+  motivo         String   @db.VarChar(255)
+  estado         String   @default("PROCESADO") @db.VarChar(20)
+  proveedorRef   String?  @db.VarChar(120)
+  procesadoPorId Int?
+  createdAt      DateTime @default(now())
+
+  @@map("reembolsos")
+}
+
+model Notificacion {
+  id        Int      @id @default(autoincrement())
+  usuarioId Int
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tipo      String   @db.VarChar(40)
+  titulo    String   @db.VarChar(120)
+  mensaje   String   @db.VarChar(500)
+  leida     Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([usuarioId, leida])
+  @@map("notificaciones")
+}
+
+model Evento {
+  id          Int          @id @default(autoincrement())
+  titulo      String       @db.VarChar(120)
+  descripcion String?      @db.Text
+  fecha       DateTime     @db.Date
+  hora        DateTime?
+  imagenUrl   String?      @db.VarChar(500)
+  estado      EstadoEvento @default(PROXIMO)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@map("eventos")
+}
+
+model ImagenCarrusel {
+  id        Int      @id @default(autoincrement())
+  url       String   @db.VarChar(500)
+  titulo    String?  @db.VarChar(120)
+  orden     Int      @default(0)
+  activa    Boolean  @default(true)
+  enlace    String?  @db.VarChar(300)
+  createdAt DateTime @default(now())
+
+  @@map("imagenes_carrusel")
 }
 
 model CorteCaja {
@@ -139,6 +369,8 @@ model CorteCaja {
   diferencia         Decimal? @db.Decimal(10, 2)
   totalPedidos       Int
   observaciones      String?  @db.VarChar(255)
+  hashContenido      String   @db.VarChar(64) // SHA-256 de los totales
+  firma              String   @db.VarChar(200) // firma Ed25519 del ticket
   usuarioId          Int
   usuario            Usuario  @relation(fields: [usuarioId], references: [id])
   createdAt          DateTime @default(now())

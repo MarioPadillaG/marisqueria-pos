@@ -16,18 +16,19 @@ const helmetMiddleware = helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'"],
+      scriptSrc: ["'self'", "https://accounts.google.com"],
       styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", "https:", "data:"],
+      imgSrc: ["'self'", "https:", "data:", "https://*.googleusercontent.com"],
       connectSrc: [
         "'self'",
+        "https://accounts.google.com",
         "https://localhost:3000",
         "https://localhost:5173",
         "http://localhost:3000",
         "http://localhost:5173"
       ],
       fontSrc: ["'self'", "data:"],
-      frameSrc: ["'self'"],
+      frameSrc: ["'self'", "https://accounts.google.com"],
       frameAncestors: ["'none'"],
       objectSrc: ["'none'"],
       baseUri: ["'self'"]

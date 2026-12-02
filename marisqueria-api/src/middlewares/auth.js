@@ -1,27 +1,40 @@
 import jwt from "jsonwebtoken";
 import { AppError } from "./errorHandler.js";
 
-const JWT_SECRET = process.env.JWT_SECRET || "marisqueria_secreto_super_seguro_2026";
+function jwtSecret() {
+  const secreto = process.env.JWT_SECRET;
+  if (!secreto || secreto.length < 32) {
+    throw new Error("JWT_SECRET debe definirse en .env con mínimo 32 caracteres.");
+  }
+  return secreto;
+}
 
 export function requireAuth(req, res, next) {
   const header = req.headers.authorization || "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : null;
+  const bearer = header.startsWith("Bearer ") ? header.slice(7) : null;
+  const token = req.cookies?.pg_access || bearer;
 
   if (!token) {
     return next(new AppError("Debes iniciar sesión para realizar esta acción.", 401));
   }
 
   try {
-    req.user = jwt.verify(token, JWT_SECRET);
+    const payload = jwt.verify(token, jwtSecret());
+    if (payload.typ !== "access") throw new Error("tipo incorrecto");
+    req.user = payload;
     next();
   } catch {
     return next(new AppError("Sesión inválida o expirada. Inicia sesión nuevamente.", 401));
   }
 }
 
-export function requireAdmin(req, res, next) {
-  if (!req.user || req.user.rol !== "ADMIN") {
-    return next(new AppError("Acceso restringido: solo administradores.", 403));
-  }
-  next();
+export function requireRol(...roles) {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.rol)) {
+      return next(new AppError("Acceso restringido: no tienes el rol requerido.", 403));
+    }
+    next();
+  };
 }
+
+export const requireAdmin = requireRol("ADMIN");

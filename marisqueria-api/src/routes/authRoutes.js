@@ -1,28 +1,22 @@
 import { Router } from "express";
-import { z } from "zod";
 import { authController } from "../controllers/authController.js";
-import { validate, validateId } from "../middlewares/validate.js";
-import { requireAuth, requireAdmin } from "../middlewares/auth.js";
+import { requireAuth } from "../middlewares/auth.js";
+import { limiteLogin, limiteReset } from "../middlewares/rateLimit.js";
 
 const router = Router();
 
-const loginSchema = z.object({
-  username: z.string().min(2).max(50),
-  password: z.string().min(4).max(100)
-});
-
-const crearUsuarioSchema = z.object({
-  nombre: z.string().min(2).max(100),
-  username: z.string().min(3).max(50),
-  password: z.string().min(4).max(100),
-  rol: z.enum(["ADMIN", "MESERO"]).default("MESERO")
-});
-
-router.post("/login", validate(loginSchema), authController.login);
-router.get("/me", requireAuth, authController.perfil);
-router.get("/meseros", requireAuth, authController.listarMeseros);
-router.get("/usuarios", requireAuth, requireAdmin, authController.listarUsuarios);
-router.post("/usuarios", requireAuth, requireAdmin, validate(crearUsuarioSchema), authController.crearUsuario);
-router.delete("/usuarios/:id", requireAuth, requireAdmin, validateId, authController.eliminarUsuario);
+router.post("/registro", authController.registro);
+router.post("/login", limiteLogin, authController.login);
+router.post("/google", limiteLogin, authController.google);
+router.post("/mfa/verificar", limiteLogin, authController.verificarMfa);
+router.post("/totp/configurar", authController.configurarTotp);
+router.post("/totp/activar", authController.activarTotp);
+router.post("/refresh", authController.refrescar);
+router.post("/logout", authController.logout);
+router.get("/me", requireAuth, authController.me);
+router.post("/password/reset-request", limiteReset, authController.solicitarReset);
+router.post("/password/reset-confirm", limiteReset, authController.restablecerPassword);
+router.get("/google/client-id", (req, res) =>
+  res.json({ ok: true, clientId: process.env.GOOGLE_CLIENT_ID || "" }));
 
 export default router;
