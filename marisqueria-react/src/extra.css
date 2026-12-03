@@ -1,0 +1,22 @@
+/* Estilos añadidos para los nuevos estados, MFA y formularios de acceso */
+.PENDIENTE_ACEPTACION, .ACEPTADO { --c: #e0a800; }
+.EN_PREPARACION { --c: #0b6e8a; }
+.LISTO_RECOGER, .EN_CAMINO { --c: #7a52c7; }
+.ENTREGADO { --c: #2e9e5b; }
+.tag.PENDIENTE_ACEPTACION, .tag.ACEPTADO, .tag.EN_PREPARACION, .tag.LISTO_RECOGER,
+.tag.EN_CAMINO, .tag.ENTREGADO { background: var(--c); color: #fff; }
+.tag.pagado { background: #1c6b3b; color: #fff; margin-right: .4rem; }
+.DISPONIBLE { --c: #2e9e5b; }
+
+.login-tabs { display: flex; gap: .4rem; margin-bottom: 1rem; }
+.login-tabs button { flex: 1; background: #fff; color: var(--ink); border: 1px solid var(--line); }
+.login-tabs button.on { background: var(--main); color: #fff; border-color: var(--main); }
+.link-btn { background: none; border: 0; color: var(--main); padding: 0; text-decoration: underline; cursor: pointer; font-size: .85rem; }
+.divider { text-align: center; color: var(--mute); font-size: .8rem; margin: .9rem 0 .6rem; }
+.qr-box { text-align: center; margin: .8rem 0; }
+.qr-box img { width: 200px; height: 200px; border: 1px solid var(--line); border-radius: .5rem; }
+.codes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin: .8rem 0; }
+.codes-grid code { background: #f4f8fa; border: 1px dashed var(--line); padding: .4rem; text-align: center; border-radius: .4rem; font-size: .95rem; letter-spacing: .08em; }
+.code-input { text-align: center; letter-spacing: .3em; font-size: 1.3rem; }
+.hint { font-size: .8rem; color: var(--mute); margin: .3rem 0 .8rem; }
+.firma { font-family: monospace; font-size: .75rem; color: var(--mute); }
