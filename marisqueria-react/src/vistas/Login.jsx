@@ -179,7 +179,7 @@ function Login({ onLogin, showToast }) {
                   Usuario
                   <input
                     autoComplete="username"
-                    placeholder="Ej. carlos o admin"
+                    placeholder="Ingresa tu usuario"
                     value={cred.username}
                     onChange={(e) => setCred({ ...cred, username: e.target.value })}
                     required
@@ -250,11 +250,13 @@ function Login({ onLogin, showToast }) {
             <div className="divider">o</div>
             {bloqueGoogle}
 
-            <div className="demo-box">
-              <p><b>Admin:</b> admin / admin123</p>
-              <p><b>Meseros:</b> carlos o laura / mesero123</p>
-              <p>El personal debe activar verificación en dos pasos en su primer acceso.</p>
-            </div>
+            {import.meta.env.DEV && (
+              <div className="demo-box">
+                <p><b>Admin:</b> admin / admin123</p>
+                <p><b>Meseros:</b> carlos o laura / mesero123</p>
+                <p>El personal debe activar verificación en dos pasos en su primer acceso.</p>
+              </div>
+            )}
           </>
         )}
 
