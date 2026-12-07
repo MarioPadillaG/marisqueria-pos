@@ -10,6 +10,10 @@ const esquemaRegistro = z.object({
     .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, "Debe incluir mayúscula, minúscula y número")
 });
 
+const esquemaCrearUsuario = esquemaRegistro.extend({
+  rol: z.enum(["MESERO", "ADMIN"])
+});
+
 const esquemaLogin = z.object({
   username: z.string().min(1),
   password: z.string().min(1)
@@ -132,6 +136,21 @@ export const authController = {
       const resultado = await authService.restablecerPassword(datos, req);
       limpiarCookiesSesion(res);
       res.json({ ok: true, ...resultado });
+    } catch (error) { next(error); }
+  },
+
+  async listarUsuarios(req, res, next) {
+    try {
+      const data = await authService.listarUsuarios();
+      res.json({ ok: true, data });
+    } catch (error) { next(error); }
+  },
+
+  async crearUsuario(req, res, next) {
+    try {
+      const datos = esquemaCrearUsuario.parse(req.body);
+      const usuario = await authService.crearUsuarioAdmin(datos, req);
+      res.status(201).json({ ok: true, usuario });
     } catch (error) { next(error); }
   }
 };

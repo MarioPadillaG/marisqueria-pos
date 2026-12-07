@@ -657,9 +657,10 @@ td {
 
 .ticket-total {
   display: flex;
-  justify-content: space-between;
-  font-size: 1.05rem;
-  font-weight: 700;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 400;
   margin-top: 0.4rem;
 }
 
@@ -685,4 +686,45 @@ td {
 
 #toast.err {
   background: var(--acc);
+}
+
+@media print {
+  header,
+  .no-print,
+  #toast {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .modal-backdrop,
+  .modal-box {
+    position: static !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .ticket-paper,
+  .ticket-paper * {
+    visibility: visible;
+  }
+
+  .ticket-paper {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 340px;
+    border: none;
+    background: #fff;
+  }
 }

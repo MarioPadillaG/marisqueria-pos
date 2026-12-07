@@ -288,5 +288,38 @@ export const authService = {
     });
     await registrarAuditoria({ req, usuarioId: usuario.id, accion: "MFA_ACTIVADO", entidad: "Usuario", entidadId: usuario.id });
     return { codigosRespaldo }; // se muestran UNA sola vez
+  },
+
+  async listarUsuarios() {
+    return prisma.usuario.findMany({
+      select: {
+        id: true,
+        nombre: true,
+        username: true,
+        email: true,
+        rol: true,
+        activo: true,
+        totpEnabled: true
+      },
+      orderBy: { id: "asc" }
+    });
+  },
+
+  async crearUsuarioAdmin({ nombre, username, email, password, rol }, req) {
+    const existe = await prisma.usuario.findFirst({ where: { OR: [{ username }, { email }] } });
+    if (existe) throw new AppError("El nombre de usuario o correo ya están registrados.", 409);
+
+    const hash = await bcrypt.hash(password, 10);
+    const usuario = await prisma.usuario.create({
+      data: { nombre, username, email, password: hash, rol, emailVerificado: true }
+    });
+    await registrarAuditoria({
+      req,
+      usuarioId: req.user?.id ?? null,
+      accion: "USUARIO_CREADO_ADMIN",
+      entidad: "Usuario",
+      entidadId: usuario.id
+    });
+    return usuarioPublico(usuario);
   }
 };

@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { api, money, METODOS_PAGO } from '../lib/api';
 
+const PORCENTAJES_PROPINA = [0, 10, 15, 20];
+
 function CobrarModal({ pedido, onClose, onCobrado, showToast }) {
   const [metodoPago, setMetodoPago] = useState('EFECTIVO');
+  const [propinaPct, setPropinaPct] = useState(0);
   const [propina, setPropina] = useState('0');
   const [recibido, setRecibido] = useState('');
   const [cargando, setCargando] = useState(false);
@@ -15,6 +18,17 @@ function CobrarModal({ pedido, onClose, onCobrado, showToast }) {
   const recibidoNum = recibido === '' ? totalConPropina : Number(recibido);
   const falta = metodoPago === 'EFECTIVO' && recibidoNum + 0.005 < totalConPropina;
   const cambio = metodoPago === 'EFECTIVO' ? Math.max(0, recibidoNum - totalConPropina) : 0;
+
+  const seleccionarPropinaPct = (pct) => {
+    setPropinaPct(pct);
+    const monto = pct === 0 ? '0' : ((total * pct) / 100).toFixed(2);
+    setPropina(monto);
+  };
+
+  const cambiarPropinaManual = (valor) => {
+    setPropinaPct(null);
+    setPropina(valor);
+  };
 
   const cobrar = async (e) => {
     e.preventDefault();
@@ -41,10 +55,32 @@ function CobrarModal({ pedido, onClose, onCobrado, showToast }) {
         <h3>Cobrar pedido {pedido.folio || `#${pedido.id}`}</h3>
         <p>Consumo: <b>{money(total)}</b></p>
 
-        <label>
-          Propina
-          <input type="number" min="0" step="0.01" value={propina} onChange={(e) => setPropina(e.target.value)} />
-        </label>
+        <div style={{ marginBottom: '.65rem' }}>
+          <span style={{ display: 'block', marginBottom: '.35rem', fontSize: '.9rem' }}>Propina</span>
+          <div
+            className="pay-options"
+            style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '.4rem', marginBottom: '.5rem' }}
+          >
+            {PORCENTAJES_PROPINA.map((pct) => (
+              <button
+                key={pct}
+                type="button"
+                className={`pay-opt ${propinaPct === pct ? 'active' : ''}`}
+                onClick={() => seleccionarPropinaPct(pct)}
+              >
+                {pct}%
+              </button>
+            ))}
+          </div>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={propina}
+            onChange={(e) => cambiarPropinaManual(e.target.value)}
+            placeholder="Monto de propina"
+          />
+        </div>
 
         <div className="pay-options">
           {METODOS_PAGO.map((m) => (

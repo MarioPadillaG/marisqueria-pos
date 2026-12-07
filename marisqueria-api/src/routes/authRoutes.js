@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { authController } from "../controllers/authController.js";
-import { requireAuth } from "../middlewares/auth.js";
+import { requireAuth, requireAdmin } from "../middlewares/auth.js";
 import { limiteLogin, limiteReset } from "../middlewares/rateLimit.js";
 
 const router = Router();
@@ -18,5 +18,9 @@ router.post("/password/reset-request", limiteReset, authController.solicitarRese
 router.post("/password/reset-confirm", limiteReset, authController.restablecerPassword);
 router.get("/google/client-id", (req, res) =>
   res.json({ ok: true, clientId: process.env.GOOGLE_CLIENT_ID || "" }));
+
+// Gestión de usuarios (solo ADMIN)
+router.get("/usuarios", requireAuth, requireAdmin, authController.listarUsuarios);
+router.post("/usuarios", requireAuth, requireAdmin, authController.crearUsuario);
 
 export default router;

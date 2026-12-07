@@ -4,20 +4,31 @@ import { api, money } from '../lib/api';
 import GetCategoria from '../componentes/GetCategoria';
 
 const VACIO = { nombre: '', descripcion: '', precio: '', imagenUrl: '', categoriaId: '', picante: false };
+const USUARIO_VACIO = { nombre: '', username: '', email: '', password: '', rol: 'MESERO' };
+const PATRON_PASSWORD = '(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,72}';
+const AYUDA_PASSWORD = 'Mínimo 8 caracteres, con mayúscula, minúscula y número.';
 
 function Admin({ showToast }) {
   const navigate = useNavigate();
   const [categorias, setCategorias] = useState([]);
   const [platillos, setPlatillos] = useState([]);
+  const [usuarios, setUsuarios] = useState([]);
   const [nuevaCat, setNuevaCat] = useState('');
   const [catFiltro, setCatFiltro] = useState('');
   const [nuevo, setNuevo] = useState(VACIO);
+  const [nuevoUsuario, setNuevoUsuario] = useState(USUARIO_VACIO);
+  const [creandoUsuario, setCreandoUsuario] = useState(false);
 
   const cargar = async () => {
     try {
-      const [c, p] = await Promise.all([api('/categorias'), api('/platillos?limit=500')]);
+      const [c, p, u] = await Promise.all([
+        api('/categorias'),
+        api('/platillos?limit=500'),
+        api('/auth/usuarios'),
+      ]);
       setCategorias(c.data || []);
       setPlatillos(p.items || []);
+      setUsuarios(u.data || []);
     } catch (err) {
       showToast(err.message, true);
     }
@@ -69,6 +80,27 @@ function Admin({ showToast }) {
     }
   };
 
+  const crearUsuario = async (e) => {
+    e.preventDefault();
+    setCreandoUsuario(true);
+    try {
+      await api('/auth/usuarios', 'POST', {
+        nombre: nuevoUsuario.nombre.trim(),
+        username: nuevoUsuario.username.trim(),
+        email: nuevoUsuario.email.trim(),
+        password: nuevoUsuario.password,
+        rol: nuevoUsuario.rol,
+      });
+      showToast(`Usuario ${nuevoUsuario.username.trim()} (${nuevoUsuario.rol}) creado`);
+      setNuevoUsuario(USUARIO_VACIO);
+      cargar();
+    } catch (err) {
+      showToast(err.message, true);
+    } finally {
+      setCreandoUsuario(false);
+    }
+  };
+
   const toggleDisponible = async (p) => {
     try {
       await api(`/platillos/${p.id}`, 'PUT', { disponible: !p.disponible });
@@ -95,6 +127,11 @@ function Admin({ showToast }) {
     setNuevo((n) => ({ ...n, [name]: type === 'checkbox' ? checked : value }));
   };
 
+  const onNuevoUsuario = (e) => {
+    const { name, value } = e.target;
+    setNuevoUsuario((u) => ({ ...u, [name]: value }));
+  };
+
   return (
     <section>
       <h2>Administración</h2>
@@ -113,28 +150,77 @@ function Admin({ showToast }) {
         ))}
       </div>
 
-      <h3>Nuevo platillo</h3>
-      <form onSubmit={crearPlatillo} className="panel" style={{ maxWidth: 520 }}>
-        <label>Nombre
-          <input name="nombre" value={nuevo.nombre} onChange={onNuevo} required minLength={2} maxLength={120} />
-        </label>
-        <label>Descripción
-          <textarea name="descripcion" value={nuevo.descripcion} onChange={onNuevo} rows={2} />
-        </label>
-        <label>Precio
-          <input name="precio" type="number" min="0.01" step="0.01" value={nuevo.precio} onChange={onNuevo} required />
-        </label>
-        <label>URL de imagen (https, opcional)
-          <input name="imagenUrl" type="url" value={nuevo.imagenUrl} onChange={onNuevo} />
-        </label>
-        <label>Categoría
-          <GetCategoria value={nuevo.categoriaId} onChange={(e) => setNuevo((n) => ({ ...n, categoriaId: e.target.value }))} placeholder="Selecciona..." />
-        </label>
-        <label className="check-label">
-          <input name="picante" type="checkbox" checked={nuevo.picante} onChange={onNuevo} /> Picante 🌶️
-        </label>
-        <button type="submit" className="btn" disabled={!nuevo.categoriaId}>Crear platillo</button>
-      </form>
+      <div className="two">
+        <div>
+          <h3>Nuevo platillo</h3>
+          <form onSubmit={crearPlatillo} className="card">
+            <label>Nombre
+              <input name="nombre" value={nuevo.nombre} onChange={onNuevo} required minLength={2} maxLength={120} />
+            </label>
+            <label>Descripción
+              <textarea name="descripcion" value={nuevo.descripcion} onChange={onNuevo} rows={2} />
+            </label>
+            <label>Precio
+              <input name="precio" type="number" min="0.01" step="0.01" value={nuevo.precio} onChange={onNuevo} required />
+            </label>
+            <label>URL de imagen (https, opcional)
+              <input name="imagenUrl" type="url" value={nuevo.imagenUrl} onChange={onNuevo} />
+            </label>
+            <label>Categoría
+              <GetCategoria value={nuevo.categoriaId} onChange={(e) => setNuevo((n) => ({ ...n, categoriaId: e.target.value }))} placeholder="Selecciona..." />
+            </label>
+            <label className="check-label">
+              <input name="picante" type="checkbox" checked={nuevo.picante} onChange={onNuevo} /> Picante 🌶️
+            </label>
+            <button type="submit" className="btn" disabled={!nuevo.categoriaId}>Crear platillo</button>
+          </form>
+        </div>
+
+        <div>
+          <h3>Nuevo usuario (personal)</h3>
+          <form onSubmit={crearUsuario} className="card">
+            <label>Nombre completo
+              <input name="nombre" value={nuevoUsuario.nombre} onChange={onNuevoUsuario} required minLength={2} maxLength={100} />
+            </label>
+            <label>Usuario
+              <input
+                name="username"
+                value={nuevoUsuario.username}
+                onChange={onNuevoUsuario}
+                required
+                minLength={3}
+                maxLength={50}
+                pattern="[a-zA-Z0-9_]+"
+                title="Solo letras, números y guion bajo"
+              />
+            </label>
+            <label>Correo electrónico
+              <input name="email" type="email" value={nuevoUsuario.email} onChange={onNuevoUsuario} required maxLength={150} />
+            </label>
+            <label>Contraseña temporal
+              <input
+                name="password"
+                type="password"
+                value={nuevoUsuario.password}
+                onChange={onNuevoUsuario}
+                required
+                pattern={PATRON_PASSWORD}
+                title={AYUDA_PASSWORD}
+              />
+            </label>
+            <small style={{ color: 'var(--mute)', display: 'block', marginBottom: '0.4rem' }}>{AYUDA_PASSWORD}</small>
+            <label>Rol
+              <select name="rol" value={nuevoUsuario.rol} onChange={onNuevoUsuario}>
+                <option value="MESERO">Mesero</option>
+                <option value="ADMIN">Administrador</option>
+              </select>
+            </label>
+            <button type="submit" className="btn" disabled={creandoUsuario}>
+              {creandoUsuario ? 'Creando...' : 'Crear usuario'}
+            </button>
+          </form>
+        </div>
+      </div>
 
       <h3>Platillos</h3>
       <div className="bar">
@@ -162,6 +248,28 @@ function Admin({ showToast }) {
                 </td>
               </tr>
             ))}
+        </tbody>
+      </table>
+
+      <h3>Usuarios registrados</h3>
+      <table>
+        <thead>
+          <tr><th>Nombre</th><th>Usuario</th><th>Correo</th><th>Rol</th><th>MFA</th></tr>
+        </thead>
+        <tbody>
+          {usuarios.map((u) => (
+            <tr key={u.id}>
+              <td>{u.nombre}</td>
+              <td>{u.username}</td>
+              <td>{u.email}</td>
+              <td><span className="pill ok">{u.rol}</span></td>
+              <td>
+                <span className={`pill ${u.totpEnabled ? 'ok' : 'warn'}`}>
+                  {u.totpEnabled ? 'Activo' : 'Pendiente'}
+                </span>
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </section>
